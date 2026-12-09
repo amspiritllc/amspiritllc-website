@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; form-action 'none'; img-src 'self' data: https://*.tile.openstreetmap.org; object-src 'none'; base-uri 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Store stock map | AMSpirit LLC</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="./map.css">
+</head>
+<body>
+<header class="top"><a href="/" class="home">AMSpirit LLC</a>
+<div class="lang"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="zh" aria-pressed="false">中文</button></div></header>
+<main>
+<section class="intro">
+<h1 data-t="title">Office Depot store stock: WD drives</h1>
+<p class="lede" data-t="lede">Stores that showed pickup stock for the three WD drives below. Tap a pin or a store for the address, quantities and Google Maps directions.</p>
+<p class="stamp"><span data-t="read">Stock read</span>: <b id="read"></b> · <span data-t="stale">Stock changes during the day: call the store before you drive.</span></p>
+</section>
+<section class="controls" aria-label="Filters">
+<div class="chips" id="chips"></div>
+<label class="field"><span data-t="state">State</span><select id="state"></select></label>
+<label class="field grow"><span data-t="search">City or ZIP</span><input id="q" type="search" autocomplete="off"></label>
+</section>
+<p class="summary" id="summary" aria-live="polite"></p>
+<div id="map" role="region" aria-label="Map"></div>
+<section class="list" id="list"></section>
+<section class="notes">
+<h2 data-t="notesH">Before you buy</h2>
+<ul>
+<li data-t="n1">Quantities are what officedepot.com showed for store pickup at the time above. They are not reserved.</li>
+<li data-t="n2">The clearance price is on the shelf tag in the store; the website may show a higher price. Check the tag before buying.</li>
+<li data-t="n3">Buy only the exact items listed here (match the Office Depot item number or UPC on the box).</li>
+<li data-t="n4">A pin marked "approximate" sits at the store's ZIP area; use the street address for directions.</li>
+</ul>
+</section>
+</main>
+<footer>© AMSpirit LLC</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="./app.js"></script>
+</body></html>
