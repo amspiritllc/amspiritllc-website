@@ -4,7 +4,7 @@ const T = {
     title: 'Office Depot store stock: WD drives',
     lede: 'Stores that showed pickup stock for the three WD drives below. Tap a pin or a store for the address, quantities and Google Maps directions.',
     read: 'Stock read', stale: 'Stock changes during the day: call the store before you drive.',
-    state: 'State', search: 'City or ZIP', all: 'All drives', allStates: 'All states',
+    state: 'State', search: 'City or ZIP', within: 'Within', exact: 'Name match only', near: (r, w) => `Within ${r} mi of ${w}`, notFound: w => `Could not find "${w}" as a US ZIP or city; showing name matches.`, mi: 'mi', all: 'All drives', allStates: 'All states',
     notesH: 'Before you buy',
     n1: 'Quantities are what officedepot.com showed for store pickup at the time above. They are not reserved.',
     n2: 'The clearance price is on the shelf tag in the store; the website may show a higher price. Check the tag before buying.',
@@ -23,7 +23,7 @@ const T = {
     title: 'Office Depot 门店库存：WD 硬盘',
     lede: '以下门店在网上显示可到店自提这三款 WD 硬盘。点击地图上的标记或下方门店，可查看地址、数量和 Google 地图导航。',
     read: '库存读取时间', stale: '库存随时变化，出发前请先打电话给门店确认。',
-    state: '州', search: '城市或邮编', all: '全部型号', allStates: '全部州',
+    state: '州', search: '城市或邮编', within: '范围', exact: '只按名称匹配', near: (r, w) => `${w} 周边 ${r} 英里内`, notFound: w => `找不到“${w}”这个美国邮编或城市，改为按名称匹配。`, mi: '英里', all: '全部型号', allStates: '全部州',
     notesH: '购买前请注意',
     n1: '数量是上面时间 officedepot.com 显示的到店自提库存，不会为你保留。',
     n2: '清仓价以店内货架价签为准，网站价格可能更高。购买前请先看价签。',
@@ -42,7 +42,7 @@ const T = {
 const COLORS = ['#c8371e', '#1f5fbf', '#7a3fb0'];
 const CLS = ['q8', 'q4', 'qp'];
 const SHORT = ['8TB', '4TB', 'Passport 5TB'];
-let lang = 'en', item = -1, D = null, map = null, layer = null;
+let lang = 'en', item = -1, D = null, map = null, layer = null, G = null, gLoading = null, center = null, miss = '';
 try { lang = localStorage.getItem('odwd-lang') || 'en'; } catch (e) {}
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -77,20 +77,61 @@ function states() {
   sel.value = cur;
 }
 
+const miles = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 7917.5 * Math.asin(Math.sqrt(x)); };
+const loadGeo = () => gLoading || (gLoading = fetch('./geo.json').then(r => r.json()).then(g => (G = g)));
+
+// Resolve the search box to a point: 5-digit ZIP, "City, ST", or "City" (state filter, then a store city, then any US city).
+function locate(raw) {
+  const q = raw.trim(); if (!q || !G) return null;
+  if (/^\d{5}$/.test(q)) {
+    // PO-box and business ZIPs have no Census area: use the numerically nearest ZIP with the same first 3 digits.
+    let z = G.z[q];
+    if (!z) { const near = Object.keys(G.z).filter(k => k.slice(0, 3) === q.slice(0, 3)).sort((a, b) => Math.abs(a - q) - Math.abs(b - q))[0]; z = near && G.z[near]; }
+    return z ? { lat: z[0], lon: z[1], label: q } : null;
+  }
+  const m = q.match(/^(.+?)[,\s]+([A-Za-z]{2})$/);
+  if (m) { const v = G.p[m[1].trim().toLowerCase() + '|' + m[2].toUpperCase()]; if (v) return { lat: v[0], lon: v[1], label: `${m[1].trim()}, ${m[2].toUpperCase()}` }; }
+  const name = q.toLowerCase(), st = $('state').value;
+  const tries = [st, G.b && G.b[name]].filter(Boolean);
+  for (const s of tries) { const v = G.p[name + '|' + s]; if (v) return { lat: v[0], lon: v[1], label: `${q}, ${s}` }; }
+  const k = Object.keys(G.p).find(k => k.startsWith(name + '|'));
+  return k ? { lat: G.p[k][0], lon: G.p[k][1], label: `${q}, ${k.split('|')[1]}` } : null;
+}
+
 function filtered() {
-  const st = $('state').value, q = $('q').value.trim().toLowerCase();
+  const st = $('state').value, q = $('q').value.trim().toLowerCase(), rad = +$('rad').value;
+  if (center && rad) {
+    return D.stores.map(s => Object.assign({}, s, { d: miles(center.lat, center.lon, s.lat, s.lon) }))
+      .filter(s => units(s) > 0 && s.d <= rad).sort((a, b) => a.d - b.d);
+  }
   return D.stores.filter(s => units(s) > 0 && (!st || s.st === st) &&
     (!q || s.city.toLowerCase().includes(q) || s.zip.startsWith(q) || s.id === q));
+}
+
+let timer = null;
+function search() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const q = $('q').value.trim(), rad = +$('rad').value;
+    center = null; miss = '';
+    if (q.length >= 3 && rad) {
+      try { await loadGeo(); } catch (e) {}
+      center = locate(q);
+      if (!center && (/^\d{5}$/.test(q) || q.length >= 4)) miss = q;
+    }
+    render(true);
+  }, 350);
 }
 
 function popup(s) {
   return `<div class="popup"><b>${esc(s.brand)} #${esc(s.id)}</b>${esc(s.addr)}<br>${esc(s.city)}, ${esc(s.st)} ${esc(s.zip)}<br>${esc(s.tel)}<br>${qtyHtml(s)}<br><a href="${gmap(s)}" target="_blank" rel="noopener">${esc(T[lang].dir)}</a>${s.approx ? ` <span class="approx">${esc(T[lang].approx)}</span>` : ''}</div>`;
 }
 
-function render() {
-  const rows = filtered();
+let ring = null;
+function render(moved) {
+  const rows = filtered(), rad = +$('rad').value, near = center && rad;
   const u = rows.reduce((a, s) => a + units(s), 0);
-  $('summary').textContent = rows.length ? T[lang].summary(rows.length, u) : T[lang].none;
+  $('summary').textContent = (near ? T[lang].near(rad, center.label) + ' · ' : '') + (rows.length ? T[lang].summary(rows.length, u) : T[lang].none) + (miss && !near ? ' ' + T[lang].notFound(miss) : '');
   if (map && layer) {
     layer.clearLayers();
     rows.forEach(s => {
@@ -98,20 +139,26 @@ function render() {
       L.circleMarker([s.lat, s.lon], { radius: 5 + Math.min(n, 6) * 1.6, color: '#fff', weight: 1.5, fillColor: COLORS[i], fillOpacity: .85 })
         .bindPopup(popup(s)).bindTooltip(`${s.city} ${s.st}: ${n}`).addTo(layer);
     });
-    if ($('state').value && rows.length) map.fitBounds(L.latLngBounds(rows.map(s => [s.lat, s.lon])).pad(0.2), { maxZoom: 10 });
+    if (ring) { map.removeLayer(ring); ring = null; }
+    if (near) {
+      ring = L.circle([center.lat, center.lon], { radius: rad * 1609.34, color: '#1b1b1b', weight: 1.5, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
+      if (moved) map.fitBounds(ring.getBounds().pad(0.05));
+    } else if ($('state').value && rows.length) map.fitBounds(L.latLngBounds(rows.map(s => [s.lat, s.lon])).pad(0.2), { maxZoom: 10 });
   }
   let html = '', last = '';
+  if (near && rows.length) html += `<h3>${esc(T[lang].near(rad, center.label))}</h3>`;
   rows.forEach(s => {
-    if (s.st !== last) { html += `<h3>${esc(s.st)}</h3>`; last = s.st; }
-    html += `<div class="store"><div><div class="name">${esc(s.city)} · ${esc(s.brand)} #${esc(s.id)}${s.approx ? `<span class="approx">${esc(T[lang].approx)}</span>` : ''}</div><div class="meta">${esc(s.addr)}, ${esc(s.zip)} · ${esc(s.tel)}</div></div><div class="qty">${qtyHtml(s)}<a href="${gmap(s)}" target="_blank" rel="noopener">${esc(T[lang].dir)}</a></div></div>`;
+    if (!near && s.st !== last) { html += `<h3>${esc(s.st)}</h3>`; last = s.st; }
+    html += `<div class="store"><div><div class="name">${esc(s.city)} · ${esc(s.brand)} #${esc(s.id)}${s.approx ? `<span class="approx">${esc(T[lang].approx)}</span>` : ''}</div><div class="meta">${near ? `<b>${Math.round(s.d)} ${esc(T[lang].mi)}</b> · ` : ''}${esc(s.addr)}, ${near ? `${esc(s.city)}, ${esc(s.st)} ` : ''}${esc(s.zip)} · ${esc(s.tel)}</div></div><div class="qty">${qtyHtml(s)}<a href="${gmap(s)}" target="_blank" rel="noopener">${esc(T[lang].dir)}</a></div></div>`;
   });
   $('list').innerHTML = html;
 }
 
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; item = +b.dataset.i; chips(); render(); });
-$('state').addEventListener('change', () => { if (!$('state').value && map) map.setView([38.5, -96], 4); render(); });
-$('q').addEventListener('input', render);
+$('state').addEventListener('change', () => { if (!$('state').value && map && !center) map.setView([38.5, -96], 4); render(); });
+$('q').addEventListener('input', search);
+$('rad').addEventListener('change', search);
 
 fetch('./data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
   D = d; $('read').textContent = d.read;
