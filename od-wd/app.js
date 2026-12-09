@@ -11,7 +11,13 @@ const T = {
     n3: 'Buy only the exact items listed here (match the Office Depot item number or UPC on the box).',
     n4: 'A pin marked "approximate" sits at the store\'s ZIP area; use the street address for directions.',
     summary: (s, u) => `${s} stores · ${u} units shown`, none: 'No store matches these filters.',
-    dir: 'Google Maps', approx: 'approximate', item: 'Item', upc: 'UPC', store: 'Store'
+    dir: 'Google Maps', approx: 'approximate', item: 'Item', upc: 'UPC', store: 'Store',
+    confH: 'Confidential: for invited vendors only',
+    conf1: 'This page and its prices, store list and quantities are confidential deal information from AMSpirit LLC. It is shared only with the vendor who received the link, for buying for AMSpirit LLC.',
+    conf2: 'Do not forward the link, post it, screenshot it for others, or use this information to buy for anyone else.',
+    conf3: 'If we find the information was shared or misused, we will stop buying from you and stop sending you deal information in the future.',
+    buyH: 'What we buy and our price', clear: 'Office Depot clearance', ours: 'Our buying price', odPage: 'Office Depot page',
+    buyNote: 'Office Depot clearance price is the shelf price in the store. Our buying price is what AMSpirit LLC pays per new, sealed unit.'
   },
   zh: {
     title: 'Office Depot 门店库存：WD 硬盘',
@@ -24,7 +30,13 @@ const T = {
     n3: '只买这里列出的型号（核对包装上的 Office Depot 商品号或 UPC）。',
     n4: '标为“大概位置”的标记只在该邮编区域，导航请用街道地址。',
     summary: (s, u) => `${s} 家门店 · 共 ${u} 件`, none: '没有符合筛选条件的门店。',
-    dir: 'Google 地图', approx: '大概位置', item: '商品号', upc: 'UPC', store: '门店'
+    dir: 'Google 地图', approx: '大概位置', item: '商品号', upc: 'UPC', store: '门店',
+    confH: '机密信息：仅限受邀供应商使用',
+    conf1: '本页面的价格、门店清单和数量均为 AMSpirit LLC 的机密货源信息，只提供给收到此链接的供应商，仅用于为 AMSpirit LLC 采购。',
+    conf2: '请勿转发链接、公开发布、截图给他人，或用这些信息为其他人采购。',
+    conf3: '如发现信息被外传或滥用，我们将停止向您收货，今后也不再向您提供任何货源信息。',
+    buyH: '我们收购的型号和收购价', clear: 'Office Depot 清仓价', ours: '我们的收购价', odPage: 'Office Depot 商品页',
+    buyNote: 'Office Depot 清仓价以店内货架价签为准。收购价是 AMSpirit LLC 对每件全新未拆封商品支付的价格。'
   }
 };
 const COLORS = ['#c8371e', '#1f5fbf', '#7a3fb0'];
@@ -44,7 +56,12 @@ function setLang(l) {
   document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
   document.querySelectorAll('[data-t]').forEach(el => { const v = T[l][el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
-  if (D) { chips(); states(); render(); }
+  if (D) { items(); chips(); states(); render(); }
+}
+
+function items() {
+  const t = T[lang];
+  $('items').innerHTML = D.items.map((it, i) => `<div class="card" style="--c:${COLORS[i]}"><div class="nm">${esc(it.en)}</div><div class="ids">${esc(t.item)} ${esc(it.od)} · ${esc(t.upc)} ${esc(it.upc)}</div><div class="px"><div><span>${esc(t.clear)}</span><b>$${esc(it.clear)}</b></div><div class="ours"><span>${esc(t.ours)}</span><b>$${esc(it.buy)}</b></div></div><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(t.odPage)}</a></div>`).join('');
 }
 
 function chips() {
