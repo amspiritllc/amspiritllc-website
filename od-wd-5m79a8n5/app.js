@@ -12,6 +12,7 @@ const T = {
     n4: 'A pin marked "approximate" sits at the store\'s ZIP area; use the street address for directions.',
     summary: (s, u) => `${s} stores · ${u} units shown`, none: 'No store matches these filters.',
     dir: 'Google Maps', approx: 'approximate', item: 'Item', upc: 'UPC', store: 'Store',
+    gateH: 'Enter your access code', gateP: 'Each vendor has a personal code from AMSpirit LLC. Do not share it.', open: 'Open', out: 'Sign out', who: n => `Shared with ${n}`, bad: 'That code did not work. Check it, or ask your AMSpirit contact.', busy: 'Checking…', loadErr: 'Could not load the page data. Please reload.',
     confH: 'Confidential: for invited vendors only',
     conf1: 'This page and its prices, store list and quantities are confidential deal information from AMSpirit LLC. It is shared only with the vendor who received the link, for buying for AMSpirit LLC.',
     conf2: 'Do not forward the link, post it, screenshot it for others, or use this information to buy for anyone else.',
@@ -31,6 +32,7 @@ const T = {
     n4: '标为“大概位置”的标记只在该邮编区域，导航请用街道地址。',
     summary: (s, u) => `${s} 家门店 · 共 ${u} 件`, none: '没有符合筛选条件的门店。',
     dir: 'Google 地图', approx: '大概位置', item: '商品号', upc: 'UPC', store: '门店',
+    gateH: '请输入您的访问码', gateP: '每位供应商都有 AMSpirit LLC 提供的个人访问码，请勿外传。', open: '打开', out: '退出', who: n => `本页仅供 ${n} 使用`, bad: '访问码不正确。请检查，或联系您的 AMSpirit 对接人。', busy: '正在验证…', loadErr: '页面数据加载失败，请刷新。',
     confH: '机密信息：仅限受邀供应商使用',
     conf1: '本页面的价格、门店清单和数量均为 AMSpirit LLC 的机密货源信息，只提供给收到此链接的供应商，仅用于为 AMSpirit LLC 采购。',
     conf2: '请勿转发链接、公开发布、截图给他人，或用这些信息为其他人采购。',
@@ -51,13 +53,13 @@ const gmap = s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURI
 const units = s => item < 0 ? s.q[0] + s.q[1] + s.q[2] : s.q[item];
 const qtyHtml = s => s.q.map((n, i) => n && (item < 0 || item === i) ? `<span class="q ${CLS[i]}">${SHORT[i]} × ${n}</span>` : '').join('');
 
-function setLang(l) {
+let setLang = function (l) {
   lang = l; try { localStorage.setItem('odwd-lang', l); } catch (e) {}
   document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
   document.querySelectorAll('[data-t]').forEach(el => { const v = T[l][el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
   if (D) { items(); chips(); states(); render(); }
-}
+};
 
 function items() {
   const t = T[lang];
@@ -160,13 +162,65 @@ $('state').addEventListener('change', () => { if (!$('state').value && map && !c
 $('q').addEventListener('input', search);
 $('rad').addEventListener('change', search);
 
-fetch('./data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
-  D = d; $('read').textContent = d.read;
-  if (window.L) {
+// ---- Access code gate: the store data is only in vault.json, encrypted; each vendor code unwraps the key.
+const ub = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const norm = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+let V = null, who = '';
+async function unlock(code) {
+  V = V || await fetch('./vault.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('load'); return r.json(); });
+  const S = crypto.subtle, enc = new TextEncoder();
+  const base = await S.importKey('raw', enc.encode(norm(code)), 'PBKDF2', false, ['deriveKey']);
+  const kek = await S.deriveKey({ name: 'PBKDF2', salt: ub(V.salt), iterations: V.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  for (const slot of V.slots) {
+    let inner;
+    try { inner = JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: ub(slot.iv) }, kek, ub(slot.c)))); } catch (e) { continue; }
+    const k = await S.importKey('raw', ub(inner.k), 'AES-GCM', false, ['decrypt']);
+    const d = JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: ub(V.iv) }, k, ub(V.ct))));
+    return { d, name: inner.n };
+  }
+  return null;
+}
+
+function watermark(name) {
+  const day = new Date().toISOString().slice(0, 10);
+  const t = `${name} · ${day}`.replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="120" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="18" fill="#16181c">${t}</text></svg>`;
+  $('wm').style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+}
+
+function show(res) {
+  D = res.d; who = res.name;
+  $('gate').hidden = true; $('app').hidden = false; $('stamp').hidden = false;
+  $('read').textContent = D.read; watermark(who);
+  if (window.L && !map) {
     map = L.map('map', { scrollWheelZoom: false }).setView([38.5, -96], 4);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(map);
     layer = L.layerGroup().addTo(map);
-  } else { $('map').style.display = 'none'; }
+  } else if (!window.L) { $('map').style.display = 'none'; }
   setLang(lang);
-}).catch(() => { $('summary').textContent = 'Could not load the store list. Please reload the page.'; });
+}
+
+const origSetLang = setLang;
+setLang = l => { origSetLang(l); if (who) $('who').textContent = T[l].who(who); };
+
+$('gateForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('code').value; if (norm(code).length < 12) { $('err').textContent = T[lang].bad; return; }
+  $('go').disabled = true; $('err').textContent = T[lang].busy;
+  try {
+    const res = await unlock(code);
+    if (!res) { $('err').textContent = T[lang].bad; return; }
+    try { localStorage.setItem('odwd-code', norm(code)); } catch (x) {}
+    $('err').textContent = ''; show(res);
+  } catch (x) { $('err').textContent = T[lang].loadErr; }
+  finally { $('go').disabled = false; }
+});
+$('out').addEventListener('click', () => { try { localStorage.removeItem('odwd-code'); } catch (x) {} location.reload(); });
+
+setLang(lang);
+(async () => {
+  let saved = null; try { saved = localStorage.getItem('odwd-code'); } catch (x) {}
+  if (!saved) return;
+  try { const res = await unlock(saved); if (res) show(res); else localStorage.removeItem('odwd-code'); } catch (x) {}
+})();
 }

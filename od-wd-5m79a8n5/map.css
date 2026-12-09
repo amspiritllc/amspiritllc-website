@@ -55,3 +55,15 @@ select,input{min-height:40px;border:1px solid var(--rule);border-radius:8px;padd
 .small{font-size:13px;color:var(--mute);margin:8px 0 18px}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:20px}
 @media(max-width:600px){.store{grid-template-columns:1fr}.qty{justify-content:flex-start}}
+.gate{border:1px solid var(--rule);border-radius:10px;padding:16px;margin:0 0 24px;background:var(--panel)}
+.gate h2{font-size:20px;margin:0 0 4px}
+.gate p{margin:0 0 10px;color:var(--mute)}
+.gate form{display:flex;gap:8px;flex-wrap:wrap}
+.gate input{min-height:44px;padding:8px 12px;border:1px solid #c9cdd5;border-radius:8px;letter-spacing:.08em;font-family:ui-monospace,Consolas,monospace;width:min(100%,260px);text-transform:uppercase}
+.gate button,.who button{min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.gate button[disabled]{opacity:.6;cursor:wait}
+.err{color:var(--a8);font-weight:600;min-height:1.5em;margin:8px 0 0!important}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;color:var(--mute)}
+.who button{min-height:34px;padding:4px 12px;background:#fff;color:var(--ink);border-color:var(--rule)}
+.wm{position:fixed;inset:0;pointer-events:none;z-index:1000;background-repeat:repeat;opacity:.11}
+@media print{.wm{opacity:.25}}

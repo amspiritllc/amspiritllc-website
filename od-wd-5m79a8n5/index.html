@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; form-action 'self'; img-src 'self' data: https://server.arcgisonline.com; object-src 'none'; base-uri 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Store stock map | AMSpirit LLC</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="./map.css?v=6">
+</head>
+<body>
+<header class="top"><a href="/" class="home">AMSpirit LLC</a>
+<div class="lang"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="zh" aria-pressed="false">中文</button></div></header>
+<main>
+<section class="intro">
+<h1 data-t="title">Office Depot store stock: WD drives</h1>
+<p class="lede" data-t="lede">Stores that showed pickup stock for the three WD drives below. Tap a pin or a store for the address, quantities and Google Maps directions.</p>
+<p class="stamp" id="stamp" hidden><span data-t="read">Stock read</span>: <b id="read"></b> · <span data-t="stale">Stock changes during the day: call the store before you drive.</span></p>
+</section>
+<section class="conf" role="note">
+<h2 data-t="confH">Confidential: for invited vendors only</h2>
+<p data-t="conf1">This page and its prices, store list and quantities are confidential deal information from AMSpirit LLC. It is shared only with the vendor who received the link, for buying for AMSpirit LLC.</p>
+<p data-t="conf2">Do not forward the link, post it, screenshot it for others, or use this information to buy for anyone else.</p>
+<p data-t="conf3">If we find the information was shared or misused, we will stop buying from you and stop sending you deal information in the future.</p>
+</section>
+<section class="gate" id="gate">
+<h2 data-t="gateH">Enter your access code</h2>
+<p data-t="gateP">Each vendor has a personal code from AMSpirit LLC. Do not share it.</p>
+<form id="gateForm" autocomplete="off"><input id="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Access code" maxlength="20"><button type="submit" id="go" data-t="open">Open</button></form>
+<p class="err" id="err" aria-live="polite"></p>
+</section>
+<div id="app" hidden>
+<div class="who"><span id="who"></span><button type="button" id="out" data-t="out">Sign out</button></div>
+<section class="buy">
+<h2 data-t="buyH">What we buy and our price</h2>
+<div class="cards" id="items"></div>
+<p class="small" data-t="buyNote">Office Depot clearance price is the shelf price in the store. Our buying price is what AMSpirit LLC pays per new, sealed unit.</p>
+</section>
+<section class="controls" aria-label="Filters">
+<div class="chips" id="chips"></div>
+<label class="field"><span data-t="state">State</span><select id="state"></select></label>
+<label class="field grow"><span data-t="search">City or ZIP</span><input id="q" type="search" autocomplete="off" placeholder="75201 · Dallas · Dallas, TX"></label>
+<label class="field"><span data-t="within">Within</span><select id="rad"><option value="50">50 mi</option><option value="100">100 mi</option><option value="150" selected>150 mi</option><option value="250">250 mi</option><option value="0" data-t="exact">Name match only</option></select></label>
+</section>
+<p class="summary" id="summary" aria-live="polite"></p>
+<div id="map" role="region" aria-label="Map"></div>
+<section class="list" id="list"></section>
+<section class="notes">
+<h2 data-t="notesH">Before you buy</h2>
+<ul>
+<li data-t="n1">Quantities are what officedepot.com showed for store pickup at the time above. They are not reserved.</li>
+<li data-t="n2">The clearance price is on the shelf tag in the store; the website may show a higher price. Check the tag before buying.</li>
+<li data-t="n3">Buy only the exact items listed here (match the Office Depot item number or UPC on the box).</li>
+<li data-t="n4">A pin marked "approximate" sits at the store's ZIP area; use the street address for directions.</li>
+</ul>
+</section>
+</div>
+</main>
+<div class="wm" id="wm" aria-hidden="true"></div>
+<footer>© AMSpirit LLC</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="./app.js?v=6"></script>
+</body></html>
