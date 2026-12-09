@@ -100,7 +100,7 @@ fetch('./data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
   D = d; $('read').textContent = d.read;
   if (window.L) {
     map = L.map('map', { scrollWheelZoom: false }).setView([38.5, -96], 4);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(map);
     layer = L.layerGroup().addTo(map);
   } else { $('map').style.display = 'none'; }
   setLang(lang);
