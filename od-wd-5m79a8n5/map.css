@@ -65,5 +65,3 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px}
 .err{color:var(--a8);font-weight:600;min-height:1.5em;margin:8px 0 0!important}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;color:var(--mute)}
 .who button{min-height:34px;padding:4px 12px;background:#fff;color:var(--ink);border-color:var(--rule)}
-.wm{position:fixed;inset:0;pointer-events:none;z-index:1000;background-repeat:repeat;opacity:.11}
-@media print{.wm{opacity:.25}}
