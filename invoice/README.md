@@ -23,3 +23,5 @@ Owner/CPA review is required before merging. Merging to the Pages source branch 
 Optional deduction (owner 2026-11-22): a checkbox reveals Deduction amount and Reason. The amount must be less than the subtotal; Total due = subtotal - deduction, and the Zelle $500 limit (owner 2026-11-26: back to $500; was $1,000 from 11-22) uses the net total. The PDF shows Subtotal, Less deduction and the reason.
 
 Payment account type (owner 2026-11-23): the vendor must choose Personal account or Business account for the receiving account (ACH or Zelle). There is no default; download is blocked until one is chosen. The PDF prints it in the Remit payment block.
+
+Hidden PDF-save tip (owner 2026-12-23): open the page with `#pdf-tip` (or `#zelle-ok&pdf-tip` together with the Zelle exception) to show an EN/ZH note above Download PDF: choose "Save as PDF" in the print window, not "Microsoft Print to PDF" (that saves the invoice as a picture with no copyable text). The note is on the page only and never prints on the PDF. Send this link only to vendors whose PDFs cannot be copied.
